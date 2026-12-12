@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tongji-team-api",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-25",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "team-api.hachile.org", "custom_domain": true }],
+  "vars": { "SITE_ORIGIN": "https://team.hachile.org" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "tongji-team",
+    "database_id": "3e8c6b5f-2057-4f57-96dc-5761e637cbbf",
+    "migrations_dir": "worker/migrations"
+  }],
+  "ratelimits": [
+    { "name": "WRITES", "namespace_id": "274613", "simple": { "limit": 24, "period": 60 } }
+  ]
+}

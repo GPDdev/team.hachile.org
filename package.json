@@ -1,0 +1,21 @@
+{
+  "name": "tongji-team",
+  "version": "1.0.0",
+  "description": "同济组队广场，发布校园招募、申请加入队伍、管理成员和联系方式。",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev --ip 127.0.0.1 --port 8787 --assets ./docs --var SITE_ORIGIN:same-origin",
+    "db:local": "wrangler d1 migrations apply tongji-team --local",
+    "db:remote": "wrangler d1 migrations apply tongji-team --remote",
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.168.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
