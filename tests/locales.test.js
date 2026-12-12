@@ -29,6 +29,10 @@ for (const [locale, path] of Object.entries(paths)) {
       assert.ok(skills.length <= 80 && tags.length <= 5 && tags.every(tag => tag.length && tag.length <= 16), id);
     }
     const html = read(path.slice(1) + 'index.html');
+    assert.match(html, /id="unigun"/);
+    assert.match(html, /href="#saved"/);
+    assert.match(messages.syncedHint, /UniGun/);
+    assert.match(read(path.slice(1) + 'terms.html'), /UniGun/);
     assert.ok(html.includes(`data-locale="${locale}"`));
     assert.ok(html.includes(`rel="canonical" href="https://team.hachile.org${path}"`));
     assert.deepEqual([...html.matchAll(/<a href="([^"]+)" lang=/g)].map(match => match[1]), Object.values(paths));

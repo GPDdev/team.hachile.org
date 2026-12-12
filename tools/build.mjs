@@ -5,7 +5,7 @@ const locales = [
   ['ja', 'ja', '日本語'], ['ko', 'ko', '한국어'], ['de', 'de', 'Deutsch'],
   ['fr', 'fr', 'Français'], ['it', 'it', 'Italiano']
 ].map(([locale, lang, name]) => ({ locale, lang, name, path: locale === 'zh' ? '/' : `/${locale}/` }));
-const template = readFileSync(new URL('index.template.html', import.meta.url), 'utf8');
+const template = readFileSync(new URL('index.template.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const docs = new URL('../docs/', import.meta.url);
 const host = 'https://team.hachile.org';
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');

@@ -151,6 +151,7 @@
   "noMatch": "Aucune équipe ne correspond à ces critères.",
   "mineHint": "Suis tes candidatures et gère tes équipes ici. Conserve ton code d’accès avant de changer d’appareil.",
   "savedHint": "Tes équipes et modèles favoris sont enregistrés dans ce navigateur.",
+  "syncedHint": "UniGun synchronise vos équipes et modèles favoris. Votre clé de gestion reste nécessaire pour gérer les équipes et les candidatures.",
   "close": "Fermer",
   "fromIdea": "Annonce à partir d’un modèle",
   "checkSize": "Vérifie le nombre de membres et la taille de l’équipe.",

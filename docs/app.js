@@ -2,6 +2,7 @@ import { categories, campuses, chinaDay, teamStatus } from './options.js';
 import { apiError, formatDate, label, messages, t } from './i18n.js';
 import { templates } from './ideas.js';
 import { icon } from './icons.js';
+import { mountUniGun } from './unigun.js';
 import { esc, options, card, compose, detail, joinForm } from './views.js';
 
 const ideas = templates.map(item => ({ ...item, ...messages.templates[item.id] }));
@@ -31,10 +32,8 @@ let requestNumber = 0;
 let noticeTimer;
 let filter = { campus: '', include: 'all', order: 'newest' };
 
-try {
-  const ids = JSON.parse(localStorage.getItem(savedName) || '[]');
-  if (Array.isArray(ids)) saved = new Set(ids.filter(id => typeof id === 'string'));
-} catch { /* The public board remains readable without browser storage. */ }
+const teamId = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/;
+const templateIds = new Set(templates.map(item => item.id));
 
 function identity(create = false) {
   try {
@@ -85,18 +84,11 @@ async function copy(text, message = t('copied')) {
   }
 }
 
-function changeStar(id) {
-  const changed = new Set(saved);
-  if (changed.has(id)) changed.delete(id);
-  else changed.add(id);
-  try { localStorage.setItem(savedName, JSON.stringify([...changed])); }
-  catch { return notify(t('storageStar')); }
-  saved = changed;
-  const active = saved.has(id);
-  const button = dialog.querySelector('.fav');
-  if (button) button.setAttribute('aria-pressed', String(active));
-  notify(active ? t('starred') : t('unstarred'));
-  renderResults();
+async function changeStar(id) {
+  if (await account.toggle(id)) notify(saved.has(id) ? t('starred') : t('unstarred'));
+  else if (dialog.open || !$('#unigun').childElementCount) {
+    notify($('#unigun .ug-status')?.textContent || t('storageStar'));
+  }
 }
 
 function choiceBar() {
@@ -176,7 +168,7 @@ async function refresh() {
     } else {
       const result = await api('/teams');
       if (page === 'saved') {
-        const missing = [...saved].filter(id => /^[\da-f-]{36}$/.test(id) && !result.teams.some(t => t.id === id));
+        const missing = [...saved].filter(id => teamId.test(id) && !result.teams.some(t => t.id === id));
         const extras = await Promise.allSettled(missing.map(id => api('/teams/' + id)));
         extras.forEach(r => { if (r.status === 'fulfilled') result.teams.push(r.value.team); });
       }
@@ -212,7 +204,7 @@ function navigate({ keepDialog = false } = {}) {
   $('#personal').hidden = view === 'explore';
   $('#key-button').hidden = view !== 'mine';
   $('#personal-title').textContent = view === 'mine' ? t('mine') : t('saved');
-  $('#personal-info').textContent = view === 'mine' ? t('mineHint') : t('savedHint');
+  $('#personal-info').textContent = view === 'mine' ? t('mineHint') : t(account.user ? 'syncedHint' : 'savedHint');
   mineTab = 'created';
   teams = [];
   hideFilters();
@@ -360,7 +352,7 @@ function manage(action, id) {
   save(async () => {
     if (action === 'delete') {
       await api(teamPath, 'DELETE');
-      if (saved.has(current.id)) changeStar(current.id);
+      if (saved.has(current.id)) await changeStar(current.id);
       dialog.close();
       notify(t('deleted'));
       return;
@@ -483,6 +475,24 @@ dialog.addEventListener('close', () => {
 });
 window.addEventListener('hashchange', navigate);
 window.addEventListener('focus', () => { if (!dialog.open && !loading) refresh(); });
+
+// Login syncs only bookmark IDs. The device management key stays independent.
+const account = mountUniGun({
+  site: 'team', root: $('#unigun'), lang: document.documentElement.dataset.locale,
+  read: () => JSON.parse(localStorage.getItem(savedName) || '[]'),
+  write: ids => localStorage.setItem(savedName, JSON.stringify(ids)),
+  valid: id => templateIds.has(id) || teamId.test(id),
+  onChange(ids, user) {
+    const missing = view === 'saved' && [...ids].some(id => teamId.test(id) &&
+      !saved.has(id) && !teams.some(team => team.id === id));
+    saved = ids;
+    if (view === 'saved') $('#personal-info').textContent = t(user ? 'syncedHint' : 'savedHint');
+    const button = dialog.querySelector('.fav');
+    if (button) button.setAttribute('aria-pressed', String(saved.has(button.dataset.id)));
+    if (missing) refresh();
+    else renderResults();
+  }
+});
 
 navigate();
 const linkedTeam = new URLSearchParams(location.search).get('team');

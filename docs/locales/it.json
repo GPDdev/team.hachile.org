@@ -151,6 +151,7 @@
   "noMatch": "Nessuna squadra corrisponde ai criteri scelti.",
   "mineHint": "Qui puoi seguire le candidature e gestire le squadre. Salva il codice di accesso prima di cambiare dispositivo.",
   "savedHint": "Le squadre e i modelli preferiti sono salvati in questo browser.",
+  "syncedHint": "UniGun sincronizza i team e i modelli salvati. Per gestire i team e le candidature serve ancora la chiave di gestione.",
   "close": "Chiudi",
   "fromIdea": "Annuncio da un modello",
   "checkSize": "Controlla il numero di membri e i posti totali.",

@@ -151,6 +151,7 @@
   "noMatch": "Keine passenden Teams gefunden.",
   "mineHint": "Verfolge deine Bewerbungen und verwalte deine Teams. Sichere vor einem Gerätewechsel deinen Zugangscode.",
   "savedHint": "Gemerkte Teams und Vorlagen bleiben in diesem Browser.",
+  "syncedHint": "UniGun synchronisiert gespeicherte Teams und Vorlagen. Zur Verwaltung von Teams und Bewerbungen brauchst du weiterhin deinen Verwaltungsschlüssel.",
   "close": "Schließen",
   "fromIdea": "Angebot aus Vorlage",
   "checkSize": "Prüfe die Teamgröße und die Zahl der bisherigen Mitglieder.",

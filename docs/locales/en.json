@@ -151,6 +151,7 @@
   "noMatch": "No teams match your filters.",
   "mineHint": "Track applications and manage your teams here. Save your access key before switching devices.",
   "savedHint": "Saved teams and templates stay in this browser.",
+  "syncedHint": "UniGun syncs your saved teams and templates. You still need your management key for teams and applications.",
   "close": "Close",
   "fromIdea": "Post from a template",
   "checkSize": "Check your total team size and current member count.",
