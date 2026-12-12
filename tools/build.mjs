@@ -18,7 +18,7 @@ for (const { locale, lang, name, path } of locales) {
     const selected = item.locale === locale ? ' aria-current="page"' : '';
     return `<a href="${item.path}" lang="${item.lang}" hreflang="${item.lang}"${selected}>${item.name}</a>`;
   }).join('');
-  const values = { locale, lang, languageName: name, path, url: host + path, alternates, links,
+  const values = { noticeTitle: {"zh": "使用条款与隐私说明", "fz": "使用條款與隱私說明", "en": "Terms and privacy", "ja": "利用規約とプライバシー", "ko": "이용약관 및 개인정보 처리 안내", "de": "Nutzungsbedingungen und Datenschutz", "fr": "Conditions et confidentialité", "it": "Condizioni e privacy"}[locale], locale, lang, languageName: name, path, url: host + path, alternates, links,
     headline: escape(strings.headline).replace(/\[([^\]]+)\]/, '<span>$1</span>') };
   const output = template.replace(/\{\{(\w+)\}\}/g, (_, key) => values[key] ?? escape(strings[key]));
   const dest = new URL('.' + path, docs);
