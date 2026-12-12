@@ -4,6 +4,10 @@
 
 [打开同济组队广场](https://team.hachile.org/)
 
+[简体中文](https://team.hachile.org/) / [繁體中文](https://team.hachile.org/fz/) / [English](https://team.hachile.org/en/) / [日本語](https://team.hachile.org/ja/) / [한국어](https://team.hachile.org/ko/) / [Deutsch](https://team.hachile.org/de/) / [Français](https://team.hachile.org/fr/) / [Italiano](https://team.hachile.org/it/)
+
+在页眉点击地球图标切换语言。八个版本共用队伍、申请和管理码，同一浏览器中的收藏也会保留。界面和组队模板会随语言切换，用户填写的内容保留原文。
+
 `team.hachile.org` 是为同济学生设计的组队平台。竞赛、科研、大创、创业和课程作业都需要找队友。广场把项目目标、缺少的角色和报名时间放在一起，方便大家判断能否合作。
 
 ## 目录
@@ -57,7 +61,10 @@ npm run dev
 | 路径 | 用途 |
 | --- | --- |
 | [docs/](docs/) | GitHub Pages 的发布目录，含首页、样式、插图和前端模块 |
-| [docs/ideas.js](docs/ideas.js) | 可编辑的组队模板 |
+| [docs/ideas.js](docs/ideas.js) | 各语言共用的模板编号、分类和人数 |
+| [docs/locales/](docs/locales/) | 各语言的页面文案、表单、提示和模板内容 |
+| [tools/index.template.html](tools/index.template.html) | 生成八个语言入口的共用页面模板 |
+| [docs/i18n.js](docs/i18n.js) | 日期、分类、校区和接口错误提示的本地化 |
 | [docs/options.js](docs/options.js) | 客户端与服务端共用的校区、分类及日期规则 |
 | [worker/index.js](worker/index.js) | Cloudflare Worker 的 API 和访问控制 |
 | [worker/migrations/](worker/migrations/) | D1 数据库表、索引和人数视图 |
@@ -87,7 +94,7 @@ npm run db:remote
 npm run deploy
 ```
 
-将 GitHub Pages 的发布源设为 `main` 分支的 `/docs`，配置对应的自定义域名并启用 HTTPS。前端可直接发布，无需构建。修改 Worker 或数据库结构后，需单独部署后端。
+将 GitHub Pages 的发布源设为 `main` 分支的 `/docs`，配置对应的自定义域名并启用 HTTPS。修改页面模板或语言文件后，运行 `npm run build` 并提交生成的各版 `index.html`。自建实例的站点网址在 [tools/build.mjs](tools/build.mjs) 中配置。修改 Worker 或数据库结构后，需单独部署后端。
 
 ## 参与开发
 

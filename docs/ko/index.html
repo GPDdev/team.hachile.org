@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko" data-locale="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>퉁지대 팀원 찾기 | Tongji Team</title>
+  <meta name="description" content="퉁지대에서 팀원을 찾아보세요. 공모전, 연구, 학생 혁신 프로젝트, 창업, 수업 과제에 함께할 팀원을 모집하거나 원하는 팀에 지원할 수 있어요.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://team.hachile.org/ko/">
+  <link rel="alternate" hreflang="zh-CN" href="https://team.hachile.org/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://team.hachile.org/fz/">
+  <link rel="alternate" hreflang="en" href="https://team.hachile.org/en/">
+  <link rel="alternate" hreflang="ja" href="https://team.hachile.org/ja/">
+  <link rel="alternate" hreflang="ko" href="https://team.hachile.org/ko/">
+  <link rel="alternate" hreflang="de" href="https://team.hachile.org/de/">
+  <link rel="alternate" hreflang="fr" href="https://team.hachile.org/fr/">
+  <link rel="alternate" hreflang="it" href="https://team.hachile.org/it/">
+  <link rel="alternate" hreflang="x-default" href="https://team.hachile.org/">
+  <link rel="preload" href="/locales/ko.json" as="fetch" crossorigin>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/ko/" aria-label="Tongji Team 홈"><img src="/assets/mark.svg" width="38" height="38" alt="">Tongji Team</a>
+      <nav aria-label="주 메뉴" id="navigation">
+        <a href="#explore" aria-current="page">팀 찾기</a>
+        <a href="#mine">내 팀</a>
+        <a href="#saved">찜 목록</a>
+      </nav>
+      <details class="languages">
+        <summary aria-label="언어" title="언어">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/>
+          </svg>
+          <span>한국어</span>
+          <svg class="chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
+        </summary>
+        <div class="language-list"><a href="/" lang="zh-CN" hreflang="zh-CN">简体中文</a><a href="/fz/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a><a href="/en/" lang="en" hreflang="en">English</a><a href="/ja/" lang="ja" hreflang="ja">日本語</a><a href="/ko/" lang="ko" hreflang="ko" aria-current="page">한국어</a><a href="/de/" lang="de" hreflang="de">Deutsch</a><a href="/fr/" lang="fr" hreflang="fr">Français</a><a href="/it/" lang="it" hreflang="it">Italiano</a></div>
+      </details>
+      <button class="primary publish" data-action="publish"><i data-icon="plus"></i>팀원 모집</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <img class="campus" src="/assets/campus.webp" width="1840" height="855" alt="" fetchpriority="high">
+      <div class="hero-copy">
+        <h1 id="headline">퉁지대에서 <span>팀원 찾기</span></h1>
+        <form class="search" role="search" id="search">
+          <i data-icon="search"></i>
+          <input id="query" type="search" aria-label="프로젝트, 대회, 기술 검색" placeholder="프로젝트, 대회, 기술 검색" maxlength="60" autocomplete="off">
+          <button class="primary" type="submit">검색</button>
+        </form>
+        <div class="suggestions"><span>추천</span><button>수학 모델링</button><button>머신러닝</button><button>Python</button><button>디자인</button></div>
+      </div>
+    </section>
+
+    <section id="personal" class="personal" hidden>
+      <div><h1 id="personal-title"></h1><p id="personal-info"></p></div>
+      <button data-action="key" class="secondary" id="key-button"><i data-icon="key"></i>관리 코드</button>
+    </section>
+
+    <div class="content">
+      <section class="board" aria-label="팀 모집 정보">
+        <div class="toolbar">
+          <div class="choices" id="choices" role="group" aria-label="분야 선택"></div>
+          <div class="filter-area">
+            <button id="filter-btn" aria-expanded="false" aria-controls="filters"><i data-icon="filter"></i>필터</button>
+            <form id="filters" class="panel" hidden>
+              <label>표시할 항목<select name="include">
+                <option value="all">모두 보기</option>
+                <option value="recruiting">모집 글만</option>
+                <option value="ideas">템플릿만</option>
+              </select></label>
+              <label>캠퍼스<select name="campus"></select></label>
+              <label>모집 글 정렬<select name="order"><option value="newest">최신순</option><option value="closing">마감 임박순</option></select></label>
+              <div class="actions"><button type="reset" class="secondary">초기화</button><button class="primary" type="submit">적용</button></div>
+            </form>
+          </div>
+        </div>
+        <div id="filter-state"></div>
+        <div id="results" aria-live="polite" aria-busy="true"><p class="loading">팀을 찾는 중…</p></div>
+      </section>
+
+      <aside aria-label="팀 찾기에 유용한 정보">
+        <section class="panel side-block">
+          <div class="side-heading"><h2><i data-icon="calendar"></i>다가오는 대회</h2><a href="https://events.hachile.org/" target="_blank" rel="noopener noreferrer">전체 일정<i data-icon="external"></i></a></div>
+          <div id="events"><p class="muted">대회 일정을 불러오는 중…</p></div>
+        </section>
+        <section class="panel side-block" id="groups">
+          <div class="side-heading"><h2><i data-icon="chat"></i>팀원 찾기 단체 채팅방</h2><a href="https://groups.hachile.org/" target="_blank" rel="noopener noreferrer">더 보기<i data-icon="external"></i></a></div>
+          <button data-copy="275358079"><span>수학 모델링 대회 정보 공유 및 팀원 찾기<small>QQ 275358079</small></span><i data-icon="copy"></i></button>
+          <button data-copy="612716470"><span>퉁지대 궈하오서원 대회 정보 공유 및 팀원 찾기<small>QQ 612716470</small></span><i data-icon="copy"></i></button>
+          <button data-copy="1103021149"><span>퉁지대 대규모 AI 모델 정보 공유<small>QQ 1103021149</small></span><i data-icon="copy"></i></button>
+        </section>
+      </aside>
+    </div>
+    <noscript>팀을 둘러보고 팀원을 모집하거나 지원서를 관리하려면 JavaScript를 켜 주세요.</noscript>
+  </main>
+  <footer class="wrap"><span>© 2026 GPDdev / 퉁지대 팀원 찾기</span><span>학생 자율 운영 <button data-action="help">이용 안내 및 개인정보 보호</button><a href="https://github.com/GPDdev/team.hachile.org" target="_blank" rel="noopener noreferrer">GitHub</a></span></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

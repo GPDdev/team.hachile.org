@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it" data-locale="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trova una squadra alla Tongji | Tongji Team</title>
+  <meta name="description" content="Trova compagni alla Tongji per gare, ricerche, progetti di innovazione, startup o lavori di corso. Pubblica un annuncio o candidati per una squadra.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://team.hachile.org/it/">
+  <link rel="alternate" hreflang="zh-CN" href="https://team.hachile.org/">
+  <link rel="alternate" hreflang="zh-Hant" href="https://team.hachile.org/fz/">
+  <link rel="alternate" hreflang="en" href="https://team.hachile.org/en/">
+  <link rel="alternate" hreflang="ja" href="https://team.hachile.org/ja/">
+  <link rel="alternate" hreflang="ko" href="https://team.hachile.org/ko/">
+  <link rel="alternate" hreflang="de" href="https://team.hachile.org/de/">
+  <link rel="alternate" hreflang="fr" href="https://team.hachile.org/fr/">
+  <link rel="alternate" hreflang="it" href="https://team.hachile.org/it/">
+  <link rel="alternate" hreflang="x-default" href="https://team.hachile.org/">
+  <link rel="preload" href="/locales/it.json" as="fetch" crossorigin>
+  <link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/it/" aria-label="Pagina iniziale di Tongji Team"><img src="/assets/mark.svg" width="38" height="38" alt="">Tongji Team</a>
+      <nav aria-label="Navigazione principale" id="navigation">
+        <a href="#explore" aria-current="page">Esplora</a>
+        <a href="#mine">Le mie squadre</a>
+        <a href="#saved">Preferiti</a>
+      </nav>
+      <details class="languages">
+        <summary aria-label="Lingua" title="Lingua">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/>
+          </svg>
+          <span>Italiano</span>
+          <svg class="chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
+        </summary>
+        <div class="language-list"><a href="/" lang="zh-CN" hreflang="zh-CN">简体中文</a><a href="/fz/" lang="zh-Hant" hreflang="zh-Hant">繁體中文</a><a href="/en/" lang="en" hreflang="en">English</a><a href="/ja/" lang="ja" hreflang="ja">日本語</a><a href="/ko/" lang="ko" hreflang="ko">한국어</a><a href="/de/" lang="de" hreflang="de">Deutsch</a><a href="/fr/" lang="fr" hreflang="fr">Français</a><a href="/it/" lang="it" hreflang="it" aria-current="page">Italiano</a></div>
+      </details>
+      <button class="primary publish" data-action="publish"><i data-icon="plus"></i>Pubblica</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <img class="campus" src="/assets/campus.webp" width="1840" height="855" alt="" fetchpriority="high">
+      <div class="hero-copy">
+        <h1 id="headline"><span>La tua squadra</span> alla Tongji</h1>
+        <form class="search" role="search" id="search">
+          <i data-icon="search"></i>
+          <input id="query" type="search" aria-label="Progetto, gara o competenza" placeholder="Progetto, gara o competenza" maxlength="60" autocomplete="off">
+          <button class="primary" type="submit">Cerca</button>
+        </form>
+        <div class="suggestions"><span>Prova</span><button>Modellazione</button><button>Machine learning</button><button>Python</button><button>Design</button></div>
+      </div>
+    </section>
+
+    <section id="personal" class="personal" hidden>
+      <div><h1 id="personal-title"></h1><p id="personal-info"></p></div>
+      <button data-action="key" class="secondary" id="key-button"><i data-icon="key"></i>Codice di accesso</button>
+    </section>
+
+    <div class="content">
+      <section class="board" aria-label="Annunci delle squadre">
+        <div class="toolbar">
+          <div class="choices" id="choices" role="group" aria-label="Scegli una categoria"></div>
+          <div class="filter-area">
+            <button id="filter-btn" aria-expanded="false" aria-controls="filters"><i data-icon="filter"></i>Filtri</button>
+            <form id="filters" class="panel" hidden>
+              <label>Mostra<select name="include">
+                <option value="all">Tutto</option>
+                <option value="recruiting">Solo annunci</option>
+                <option value="ideas">Solo modelli</option>
+              </select></label>
+              <label>Campus<select name="campus"></select></label>
+              <label>Ordina annunci<select name="order"><option value="newest">Più recenti</option><option value="closing">In scadenza</option></select></label>
+              <div class="actions"><button type="reset" class="secondary">Azzera</button><button class="primary" type="submit">Applica</button></div>
+            </form>
+          </div>
+        </div>
+        <div id="filter-state"></div>
+        <div id="results" aria-live="polite" aria-busy="true"><p class="loading">Ricerca delle squadre…</p></div>
+      </section>
+
+      <aside aria-label="Risorse per le squadre">
+        <section class="panel side-block">
+          <div class="side-heading"><h2><i data-icon="calendar"></i>Prossime gare</h2><a href="https://events.hachile.org/" target="_blank" rel="noopener noreferrer">Calendario<i data-icon="external"></i></a></div>
+          <div id="events"><p class="muted">Caricamento del calendario…</p></div>
+        </section>
+        <section class="panel side-block" id="groups">
+          <div class="side-heading"><h2><i data-icon="chat"></i>Gruppi di discussione</h2><a href="https://groups.hachile.org/" target="_blank" rel="noopener noreferrer">Altri gruppi<i data-icon="external"></i></a></div>
+          <button data-copy="275358079"><span>Gare di modellazione matematica<small>QQ 275358079</small></span><i data-icon="copy"></i></button>
+          <button data-copy="612716470"><span>Gare e squadre del Guohao College della Tongji<small>QQ 612716470</small></span><i data-icon="copy"></i></button>
+          <button data-copy="1103021149"><span>IA e modelli linguistici di grandi dimensioni alla Tongji<small>QQ 1103021149</small></span><i data-icon="copy"></i></button>
+        </section>
+      </aside>
+    </div>
+    <noscript>Attiva JavaScript per vedere le squadre, pubblicare annunci e gestire le candidature.</noscript>
+  </main>
+  <footer class="wrap"><span>© 2026 GPDdev / Squadre della Tongji</span><span>Piattaforma studentesca indipendente <button data-action="help">Guida e privacy</button><a href="https://github.com/GPDdev/team.hachile.org" target="_blank" rel="noopener noreferrer">GitHub</a></span></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>

@@ -1,11 +1,15 @@
 import { categories, campuses, chinaDay, teamStatus } from './options.js';
-import { ideas } from './ideas.js';
+import { apiError, formatDate, label, messages, t } from './i18n.js';
+import { templates } from './ideas.js';
 import { icon } from './icons.js';
 import { esc, options, card, compose, detail, joinForm } from './views.js';
 
+const ideas = templates.map(item => ({ ...item, ...messages.templates[item.id] }));
+const tx = (key, values) => esc(t(key, values));
 const $ = selector => document.querySelector(selector);
 const dialog = $('#dialog');
 const notice = $('#notice');
+const languages = $('.languages');
 const query = $('#query');
 const filters = $('#filters');
 const board = $('#results');
@@ -15,8 +19,8 @@ const savedName = 'tongji-team-stars-v1';
 const categoryIcons = ['grid', 'trophy', 'flask', 'rocket', 'bag', 'book', 'more'];
 let saved = new Set();
 let view = 'explore';
-let category = '全部';
-let mineTab = '我发布的';
+let category = 'all';
+let mineTab = 'created';
 let teams = [];
 let mine = { created: [], applied: [] };
 let error = '';
@@ -41,7 +45,7 @@ function identity(create = false) {
     localStorage.setItem(keyName, fresh);
     return fresh;
   } catch {
-    if (create) throw new Error('需要允许浏览器本地存储才能管理招募和申请');
+    if (create) throw new Error(t('storage'));
     return '';
   }
 }
@@ -57,10 +61,10 @@ async function api(path, method = 'GET', data, customKey) {
       method, headers, body: data && JSON.stringify(data), signal: AbortSignal.timeout(12000)
     });
   } catch {
-    throw new Error('暂时连不上组队服务，请检查网络后重试');
+    throw new Error(t('offline'));
   }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || '请求失败，请稍后重试');
+  if (!response.ok) throw new Error(apiError(result.error, response.status));
   return result;
 }
 
@@ -72,12 +76,12 @@ function notify(message) {
   noticeTimer = setTimeout(() => { notice.hidden = true; }, 2800);
 }
 
-async function copy(text, message = '已复制') {
+async function copy(text, message = t('copied')) {
   try {
     await navigator.clipboard.writeText(text);
     notify(message);
   } catch {
-    window.prompt('请手动复制', text);
+    window.prompt(t('copyManually'), text);
   }
 }
 
@@ -86,20 +90,20 @@ function changeStar(id) {
   if (changed.has(id)) changed.delete(id);
   else changed.add(id);
   try { localStorage.setItem(savedName, JSON.stringify([...changed])); }
-  catch { return notify('请允许本地存储后收藏'); }
+  catch { return notify(t('storageStar')); }
   saved = changed;
   const active = saved.has(id);
   const button = dialog.querySelector('.fav');
   if (button) button.setAttribute('aria-pressed', String(active));
-  notify(active ? '已加入我的收藏' : '已取消收藏');
+  notify(active ? t('starred') : t('unstarred'));
   renderResults();
 }
 
 function choiceBar() {
   const personal = view === 'mine';
-  const choices = personal ? ['我发布的', '我申请的'] : ['全部', ...categories];
+  const choices = personal ? ['created', 'applied'] : ['all', ...categories];
   $('#choices').innerHTML = choices.map((value, index) =>
-    `<button aria-pressed="${value === (personal ? mineTab : category)}">${personal ? '' : icon(categoryIcons[index])}${value}</button>`
+    `<button data-choice="${esc(value)}" aria-pressed="${value === (personal ? mineTab : category)}">${personal ? '' : icon(categoryIcons[index])}${personal || value === 'all' ? tx(value) : esc(label(value))}</button>`
   ).join('');
   $('.filter-area').hidden = personal;
 }
@@ -109,12 +113,13 @@ function grid(items) {
 }
 
 function emptyState(title, action, text) {
-  return `<div class="panel empty"><h3>${esc(title)}</h3><button class="secondary" data-action="${action}">${text}</button></div>`;
+  return `<div class="panel empty"><h3>${esc(title)}</h3><button class="secondary" data-action="${action}">${esc(text)}</button></div>`;
 }
 
 function matches(item) {
-  if (category !== '全部' && item.category !== category) return false;
-  const content = [item.title, item.goal, item.description, item.skills, item.category, item.campus, item.leader]
+  if (category !== 'all' && item.category !== category) return false;
+  const content = [item.title, item.goal, item.description, item.skills, item.category, label(item.category),
+    item.campus, label(item.campus), item.leader]
     .join(' ').toLowerCase();
   return query.value.trim().toLowerCase().split(/\s+/).every(term => content.includes(term));
 }
@@ -123,17 +128,17 @@ function renderResults() {
   board.setAttribute('aria-busy', String(loading));
   const filterOn = filter.campus || filter.include !== 'all' || filter.order !== 'newest';
   $('#filter-btn').classList.toggle('applied', !!filterOn);
-  const hints = [query.value.trim() && `“${query.value.trim()}”`, filter.campus,
-    filter.include === 'recruiting' && '只看招募', filter.include === 'ideas' && '只看模板',
-    filter.order === 'closing' && '即将截止'].filter(Boolean);
-  $('#filter-state').innerHTML = hints.length ? `<span>${esc(hints.join(' / '))}</span><button data-action="clear">清除筛选 ${icon('close')}</button>` : '';
-  const retry = error ? `<p class="retry">${esc(error)}<button data-action="retry">重新加载</button></p>` : '';
+  const hints = [query.value.trim() && `“${query.value.trim()}”`, label(filter.campus),
+    filter.include === 'recruiting' && t('onlyTeams'), filter.include === 'ideas' && t('onlyIdeas'),
+    filter.order === 'closing' && t('closing')].filter(Boolean);
+  $('#filter-state').innerHTML = hints.length ? `<span>${esc(hints.join(' / '))}</span><button data-action="clear">${tx('clear')} ${icon('close')}</button>` : '';
+  const retry = error ? `<p class="retry">${esc(error)}<button data-action="retry">${tx('retry')}</button></p>` : '';
   if (view === 'mine') {
-    const entries = mineTab === '我发布的' ? mine.created : mine.applied;
-    const isOwner = mineTab === '我发布的';
-    board.innerHTML = retry || (loading ? '<p class="loading">正在查看组队记录…</p>' :
-      entries.length ? grid(entries) : emptyState(isOwner ? '你还没有发布过招募' : '你还没有申请加入队伍',
-        isOwner ? 'publish' : 'explore', isOwner ? '发布招募' : '去找队伍'));
+    const entries = mineTab === 'created' ? mine.created : mine.applied;
+    const isOwner = mineTab === 'created';
+    board.innerHTML = retry || (loading ? `<p class="loading">${tx('loadingMine')}</p>` :
+      entries.length ? grid(entries) : emptyState(isOwner ? t('notCreated') : t('notApplied'),
+        isOwner ? 'publish' : 'explore', isOwner ? t('publish') : t('find')));
     return;
   }
   const eligible = item => matches(item) && (view !== 'saved' || saved.has(item.id));
@@ -143,17 +148,17 @@ function renderResults() {
   const templates = filter.include === 'recruiting' || filter.campus ? [] : ideas.filter(eligible);
   let html = retry;
   if (list.length) {
-    html += `<div class="list-title"><h2>${view === 'saved' ? '收藏的队伍' : '正在招募'}</h2><span>${list.length} 支队伍</span></div>${grid(list)}`;
+    html += `<div class="list-title"><h2>${view === 'saved' ? t('savedTeams') : t('recruiting')}</h2><span>${tx('teamCount', { n: list.length })}</span></div>${grid(list)}`;
   }
   if (templates.length) {
     const hint = !list.length && !error && !loading && view === 'explore' && filter.include === 'all'
-      ? (query.value.trim() || category !== '全部' ? '没有匹配的招募，可从模板发起' : '暂无公开招募，选个模板发起组队') : '选用后可以自由修改';
-    html += `<div class="list-title"><h2>组队模板</h2><span>${hint}</span></div>${grid(templates)}`;
+      ? (query.value.trim() || category !== 'all' ? t('noMatchIdea') : t('emptyHint')) : t('editable');
+    html += `<div class="list-title"><h2>${tx('ideas')}</h2><span>${esc(hint)}</span></div>${grid(templates)}`;
   }
   if (!html) {
-    if (loading) html = '<p class="loading">正在查找队伍…</p>';
-    else if (view === 'saved' && !saved.size) html = emptyState('点击爱心，收藏队伍和组队模板', 'explore', '去逛广场');
-    else html = emptyState('没有符合条件的队伍', 'clear', '清除筛选');
+    if (loading) html = `<p class="loading">${tx('loading')}</p>`;
+    else if (view === 'saved' && !saved.size) html = emptyState(t('emptySaved'), 'explore', t('browse'));
+    else html = emptyState(t('noMatch'), 'clear', t('clear'));
   }
   board.innerHTML = html;
 }
@@ -188,7 +193,7 @@ async function refresh() {
 }
 
 function clearFilters() {
-  category = '全部';
+  category = 'all';
   query.value = '';
   filters.reset();
   filter = { campus: '', include: 'all', order: 'newest' };
@@ -206,9 +211,9 @@ function navigate({ keepDialog = false } = {}) {
   $('.hero').hidden = view !== 'explore';
   $('#personal').hidden = view === 'explore';
   $('#key-button').hidden = view !== 'mine';
-  $('#personal-title').textContent = view === 'mine' ? '我的组队' : '我的收藏';
-  $('#personal-info').textContent = view === 'mine' ? '在这里查看申请进度、管理队伍。换设备前请先保存管理码。' : '收藏的队伍和模板保存在当前浏览器中。';
-  mineTab = '我发布的';
+  $('#personal-title').textContent = view === 'mine' ? t('mine') : t('saved');
+  $('#personal-info').textContent = view === 'mine' ? t('mineHint') : t('savedHint');
+  mineTab = 'created';
   teams = [];
   hideFilters();
   clearFilters();
@@ -220,7 +225,7 @@ function showDialog(title, content) {
   notice.hidden = true;
   document.body.append(notice);
   dialog.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2>
-    <button class="dismiss" data-action="close" aria-label="关闭">${icon('close')}</button></div>${content}`;
+    <button class="dismiss" data-action="close" aria-label="${tx('close')}">${icon('close')}</button></div>${content}`;
   if (!dialog.open) dialog.showModal();
   document.documentElement.classList.add('modal-open');
   dialog.scrollTop = 0;
@@ -229,7 +234,7 @@ function showDialog(title, content) {
 
 function beginEdit(seed, editing = false) {
   const id = editing ? seed.id : crypto.randomUUID();
-  showDialog(editing ? '编辑招募' : seed ? '使用模板发布招募' : '发布招募', compose(seed, editing));
+  showDialog(editing ? t('edit') : seed ? t('fromIdea') : t('publish'), compose(seed, editing));
   const form = $('#publish-form');
   form.onsubmit = e => {
     e.preventDefault();
@@ -239,7 +244,7 @@ function beginEdit(seed, editing = false) {
     data.id = id;
     const accepted = editing ? seed.filled - seed.members : 0;
     if (data.members >= data.capacity || data.members + accepted > data.capacity) {
-      form.querySelector('.error').textContent = '请核对队伍总人数和已有人数';
+      form.querySelector('.error').textContent = t('checkSize');
       return;
     }
     save(async () => {
@@ -248,11 +253,11 @@ function beginEdit(seed, editing = false) {
         if (view !== 'mine') {
           history.replaceState(null, '', location.pathname + '#explore');
           navigate({ keepDialog: true });
-        } else mineTab = '我发布的';
+        } else mineTab = 'created';
         choiceBar();
       }
       await showTeam(id);
-      notify(editing ? '招募已更新' : '发布成功，可以分享招募链接了');
+      notify(editing ? t('updated') : t('published'));
     });
   };
 }
@@ -278,93 +283,93 @@ async function save(action) {
 }
 
 async function showTeam(id) {
-  showDialog('队伍详情', '<div class="dialog-body loading">正在加载队伍…</div>');
+  showDialog(t('teamDetails'), `<div class="dialog-body loading">${tx('loadingTeam')}</div>`);
   const pending = dialog.querySelector('.loading');
   try {
     const { team } = await api('/teams/' + id);
     if (!dialog.open || !pending.isConnected) return;
     current = team;
-    showDialog(team.mine ? '管理队伍' : '队伍详情', detail(team, saved.has(id)));
+    showDialog(team.mine ? t('manage') : t('teamDetails'), detail(team, saved.has(id)));
   } catch (e) {
-    if (dialog.open && pending.isConnected) showDialog('队伍详情', `<div class="dialog-body retry">${esc(e.message)}<button data-action="detail" data-id="${esc(id)}">重新加载</button></div>`);
+    if (dialog.open && pending.isConnected) showDialog(t('teamDetails'), `<div class="dialog-body retry">${esc(e.message)}<button data-action="detail" data-id="${esc(id)}">${tx('retry')}</button></div>`);
   }
 }
 
 function join() {
   const id = current.id;
-  showDialog('申请加入', joinForm(current));
+  showDialog(t('join'), joinForm(current));
   $('#join-form').onsubmit = e => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget));
     save(async () => {
       await api('/teams/' + id + '/applications', 'POST', data);
       await showTeam(id);
-      notify('已提交，可在「我的组队」查看进度');
+      notify(t('submitted'));
     });
   };
 }
 
 function showKey() {
   const key = identity(true);
-  showDialog('管理码', `<form id="key-form" class="dialog-form">
+  showDialog(t('key'), `<form id="key-form" class="dialog-form">
     <div class="dialog-body fields">
-      <p class="full">管理码可以恢复你发布的招募和入队申请。请妥善保存，任何持码人都能管理这些记录并查看已交换的联系方式。</p>
-      <button class="secondary full" type="button" data-action="copy-key">${icon('copy')}复制我的管理码</button>
-      <label class="full">在这台设备上恢复记录<input type="password" placeholder="粘贴原设备的管理码" name="key" required minlength="64" maxlength="64" autocomplete="off"></label>
-      <p class="full help">导入前请保存当前管理码。两台设备的记录不会合并。</p>
-    </div><div class="dialog-foot"><p role="alert" class="error"></p><button type="submit" class="primary">导入管理码</button></div>
+      <p class="full">${tx('keyIntro')}</p>
+      <button class="secondary full" type="button" data-action="copy-key">${icon('copy')}${tx('copyKey')}</button>
+      <label class="full">${tx('restore')}<input type="password" placeholder="${tx('pasteKey')}" name="key" required minlength="64" maxlength="64" autocomplete="off"></label>
+      <p class="full help">${tx('keyWarning')}</p>
+    </div><div class="dialog-foot"><p role="alert" class="error"></p><button type="submit" class="primary">${tx('importKey')}</button></div>
   </form>`);
   $('#key-form').onsubmit = async e => {
     e.preventDefault();
     const next = e.currentTarget.elements.key.value.trim().toLowerCase();
     await save(async () => {
-      if (!/^[0-9a-f]{64}$/.test(next)) throw new Error('管理码格式有误');
+      if (!/^[0-9a-f]{64}$/.test(next)) throw new Error(t('badKey'));
       const result = await api('/me', 'GET', null, next);
-      if (!result.created.length && !result.applied.length) throw new Error('此管理码下没有组队记录');
-      if (key !== next && !confirm('确认切换到导入的管理码？请确保已保存当前管理码。')) return;
+      if (!result.created.length && !result.applied.length) throw new Error(t('unknownKey'));
+      if (key !== next && !confirm(t('switchKey'))) return;
       localStorage.setItem(keyName, next);
       mine = result;
-      mineTab = result.created.length ? '我发布的' : '我申请的';
+      mineTab = result.created.length ? 'created' : 'applied';
       choiceBar();
       dialog.close();
-      notify('已恢复组队记录');
+      notify(t('restored'));
     });
   };
 }
 
 function help() {
-  showDialog('使用说明与隐私', `<div class="dialog-body">
-    <h3>怎样找到队友？</h3><p>在广场搜索项目或技能，在队伍详情中提交申请。模板仅供发起新项目时参考。申请通过后，请在「我的组队」查看联系方式，主动联系对方。</p>
-    <h4>哪些信息会公开？</h4><p>项目介绍、技能、校区和队长昵称公开展示，请勿在这些字段写入私人信息。入队申请只向队长和申请人展示，双方通过申请后才能看到彼此的联系方式。</p>
-    <h4>如何管理记录？</h4><p>本平台由学生独立维护，未核验校内身份。记录保存在云端，浏览器持有管理码。清除数据或更换设备前，请到「我的组队」保存管理码。申请人可以撤回或退出，队长可以结束或删除招募。删除招募将同时删除相关申请。</p>
-    <p>招募截止时间按北京时间当天结束计算。发现不当信息请附上队伍链接，<a href="https://home.hachile.org/#contact" rel="noopener noreferrer" target="_blank">联系站长</a>。</p>
+  showDialog(t('help'), `<div class="dialog-body">
+    <h3>${tx('helpFind')}</h3><p>${tx('helpFindText')}</p>
+    <h4>${tx('helpPublic')}</h4><p>${tx('helpPublicText')}</p>
+    <h4>${tx('helpManage')}</h4><p>${tx('helpManageText')}</p>
+    <p>${tx('helpDeadline')}</p>
   </div>`);
 }
 
 function manage(action, id) {
   const teamPath = '/teams/' + current.id;
   const confirmations = {
-    delete: '删除整条招募和所有入队申请？删除后无法恢复。',
-    withdraw: current.application?.state === 'accepted' ? '退出队伍并释放名额？' : '确认撤回申请？',
-    decline: '确认婉拒这位申请人？',
-    accept: '通过申请后双方将看到对方的联系方式，并占用一个名额。确认通过？',
-    toggle: current.closed ? '确认重新开始招募？' : '结束后将从广场下架，已通过的队友仍能查看联系方式。确认结束招募？'
+    delete: t('confirmDelete'),
+    withdraw: current.application?.state === 'accepted' ? t('confirmLeave') : t('confirmWithdraw'),
+    decline: t('confirmDecline'),
+    accept: t('confirmAccept'),
+    toggle: current.closed ? t('confirmReopen') : t('confirmEnd')
   };
-  if (action === 'toggle' && current.closed && current.deadline < chinaDay()) return notify('请先编辑招募，更新截止日期');
+  if (action === 'toggle' && current.closed && current.deadline < chinaDay()) return notify(t('changeDate'));
   if (!confirm(confirmations[action])) return;
   save(async () => {
     if (action === 'delete') {
       await api(teamPath, 'DELETE');
       if (saved.has(current.id)) changeStar(current.id);
       dialog.close();
-      notify('招募和相关申请已删除');
+      notify(t('deleted'));
       return;
     }
     if (action === 'toggle') await api(teamPath, 'PATCH', { closed: !current.closed });
     else if (action === 'withdraw') await api('/applications/' + id, 'DELETE');
     else await api('/applications/' + id, 'PATCH', { state: action === 'accept' ? 'accepted' : 'declined' });
     await showTeam(current.id);
-    notify('操作成功');
+    notify(t('success'));
   });
 }
 
@@ -374,7 +379,7 @@ function hideFilters() {
 }
 
 function search() {
-  category = '全部';
+  category = 'all';
   choiceBar();
   renderResults();
   if (matchMedia('(max-width: 740px)').matches) {
@@ -384,7 +389,7 @@ function search() {
 }
 
 document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
-filters.elements.campus.innerHTML = '<option value="">所有校区</option>' + options(campuses.filter(c => c !== '不限校区'));
+filters.elements.campus.innerHTML = `<option value="">${tx('allCampuses')}</option>` + options(campuses.filter(c => c !== '不限校区'));
 $('#filter-btn').onclick = () => {
   if (!filters.hidden) return hideFilters();
   for (const [key, value] of Object.entries(filter)) filters.elements[key].value = value;
@@ -399,6 +404,10 @@ filters.onsubmit = e => {
 };
 $('#search').onsubmit = e => { e.preventDefault(); search(); };
 query.oninput = renderResults;
+new ResizeObserver(([entry]) => {
+  const hint = entry.contentRect.width < 260 ? t('searchShort') : t('searchPlaceholder');
+  if (query.placeholder !== hint) query.placeholder = hint;
+}).observe(query);
 $('.suggestions').onclick = e => {
   if (!e.target.matches('button')) return;
   query.value = e.target.textContent;
@@ -407,12 +416,25 @@ $('.suggestions').onclick = e => {
 $('#choices').onclick = e => {
   const button = e.target.closest('button');
   if (!button) return;
-  if (view === 'mine') mineTab = button.textContent;
-  else category = button.textContent;
+  if (view === 'mine') mineTab = button.dataset.choice;
+  else category = button.dataset.choice;
   $('#choices').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
   renderResults();
 };
+// Keep the current section and shared team URL across language editions.
+languages.addEventListener('toggle', () => {
+  if (!languages.open) return;
+  hideFilters();
+  for (const link of languages.querySelectorAll('a')) {
+    link.search = location.search;
+    link.hash = location.hash;
+  }
+});
+languages.addEventListener('focusout', e => {
+  if (e.relatedTarget && !languages.contains(e.relatedTarget)) languages.open = false;
+});
 document.addEventListener('click', e => {
+  if (!languages.contains(e.target)) languages.open = false;
   if (!e.target.closest('.filter-area')) hideFilters();
   const button = e.target.closest('button');
   if (!button || inFlight) return;
@@ -429,17 +451,24 @@ document.addEventListener('click', e => {
       case 'join': return join();
       case 'clear': return clearFilters();
       case 'retry': return refresh();
-      case 'share': return copy(location.origin + location.pathname + '?team=' + current.id, '招募链接已复制');
+      case 'share': return copy(location.origin + location.pathname + '?team=' + current.id, t('shared'));
       case 'explore': location.hash = 'explore'; break;
       case 'help': return help();
       case 'key': return showKey();
-      case 'copy-key': return copy(identity(), '管理码已复制，请妥善保存');
+      case 'copy-key': return copy(identity(), t('keyCopied'));
       case 'accept': case 'decline': case 'delete': case 'toggle': case 'withdraw':
         return manage(action, id);
     }
   } catch (error) { notify(error.message); }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') hideFilters(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  hideFilters();
+  if (languages.open) {
+    languages.open = false;
+    languages.querySelector('summary').focus();
+  }
+});
 dialog.addEventListener('cancel', e => { if (inFlight) e.preventDefault(); });
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
@@ -459,6 +488,23 @@ navigate();
 const linkedTeam = new URLSearchParams(location.search).get('team');
 if (linkedTeam && /^[0-9a-f-]{36}$/.test(linkedTeam)) showTeam(linkedTeam);
 
+const eventNames = new Map([
+  ['全国大学生能源经济学术创意大赛', 'event1'],
+  ['同济大学大学生物理学术竞赛（TJPT）', 'event2'],
+  ['蓝桥杯：软件、电子、人工智能及鸿蒙专项', 'event3'],
+  ['全国大学生生命科学竞赛（科学探究类）', 'event4'],
+  ['米兰设计周：“数智融境，风物新语”文创创新实践设计大赛', 'event5'],
+  ['米兰设计周：第二届乡村新消费暨 OPC 创新实践大赛', 'event6'],
+  ['2027 红点设计概念奖', 'event7'],
+  ['2027 美国大学生数学建模竞赛 MCM/ICM', 'event8'],
+  ['全国大学生金相技能大赛', 'event9'],
+  ['蓝桥杯：视觉艺术设计、数字科技创新', 'event10']
+]);
+const eventStages = new Map([
+  ['全国报名', 'national'], ['复赛报名', 'round2'], ['线上投稿', 'onlineSubmission'],
+  ['早鸟报名', 'early'], ['常规报名', 'regular'], ['后期报名', 'late'], ['高校报名截止', 'college']
+]);
+
 async function loadCalendar() {
   const events = $('#events');
   try {
@@ -471,17 +517,21 @@ async function loadCalendar() {
       .sort((a, b) => a.due.localeCompare(b.due))
       .slice(0, 4);
     events.innerHTML = upcoming.map(e => {
-      const [year, month, day] = e.due.slice(0, 10).split('-');
+      const [year, , day] = e.due.slice(0, 10).split('-');
       const title = e.title.replace(/^第[一二三四五六七八九十百]+届/, '');
-      const stage = e.stage.endsWith('截止') ? e.stage : e.stage + '截止';
+      const event = eventNames.get(title);
+      const stage = eventStages.get(e.stage) ??
+        (e.stage.includes('材料') ? 'materials' : e.stage.includes('投稿') ? 'submission' : 'registration');
+      const cutoff = document.documentElement.lang === 'zh-CN'
+        ? (e.stage.endsWith('截止') ? e.stage : e.stage + '截止') : t(stage);
       const time = e.due.length > 10 ? e.due.slice(11, 16) : '';
       return `<a class="event" href="${esc(e.source)}" target="_blank" rel="noopener noreferrer">
-        <time datetime="${esc(e.due)}"><strong>${esc(day)}</strong>${Number(month)} 月</time>
-        <span><strong title="${esc(e.title)}">${esc(title)}</strong><small>${esc(year)} 年 ${esc(stage)} ${esc(time)}</small></span>
+        <time datetime="${esc(e.due)}"><strong>${esc(day)}</strong>${esc(formatDate(e.due.slice(0, 10), 'month'))}</time>
+        <span><strong title="${esc(event ? t(event) : e.title)}">${esc(event ? t(event) : title)}</strong><small>${esc(year)} ${esc(cutoff)} ${esc(time)}</small></span>
       </a>`;
-    }).join('') || '<p class="muted">近期暂无报名日程</p>';
+    }).join('') || `<p class="muted">${tx('noEvents')}</p>`;
   } catch {
-    events.innerHTML = '<a class="calendar-fallback" href="https://events.hachile.org/">打开同济活动日历查看赛事</a>';
+    events.innerHTML = `<a class="calendar-fallback" href="https://events.hachile.org/">${tx('eventLink')}</a>`;
   }
 }
 
